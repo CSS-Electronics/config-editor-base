@@ -8,7 +8,15 @@ import CollapsiblePreview from "./CollapsiblePreview";
 
 // Import PID data, control signal config, and identify supported PIDs config
 import obdPids from "../editorBaseTools/obd/obd-pids-service-01.json";
-import controlSignalConfig from "../editorBaseTools/obd/control-signal-internal-gps-01.09.json";
+import controlSignalSpeed from "../editorBaseTools/obd/control-signal-internal-gps-01.09.json";
+import controlSignalMovement from "../editorBaseTools/obd/control-signal-internal-gps-01.10.json";
+import { ensureGnssMovementFilter } from "./obd/ensureGnssMovementFilter";
+import { revisionAtLeast } from "../editorBase/utils";
+
+// FW 01.10+ adds the internal GnssMovement message (start after 1 s moving, stop after 3 min stationary)
+const MIN_FIRMWARE_OBD = "01.09";
+const MIN_FIRMWARE_MOVEMENT_SIGNAL = "01.10";
+
 import identifySupportedPidsConfig from "../editorBaseTools/obd/identify-supported-pids.json";
 import { parseSupportedPids } from "../editorBaseTools/obd/supportedPidsParser";
 
@@ -432,6 +440,17 @@ class OBDTool extends React.Component {
     }
   }
 
+  getConfigRevision() {
+    const { editorConfigFiles } = this.props;
+    const name = editorConfigFiles && editorConfigFiles.length > 0 ? editorConfigFiles[0].name : "";
+    const match = name.match(/config-(\d{2}\.\d{2})/);
+    return match ? match[1] : null;
+  }
+
+  usesMovementSignal() {
+    return revisionAtLeast(this.getConfigRevision(), MIN_FIRMWARE_MOVEMENT_SIGNAL);
+  }
+
   testMergedFile() {
     const { generatedConfig, enableControlSignal, enableOBDFilter, channel, canId } = this.state;
     const { formData } = this.props;
@@ -445,6 +464,7 @@ class OBDTool extends React.Component {
     // Combine OBD config with control signal config if enabled
     let combinedConfig = generatedConfig;
     if (enableControlSignal) {
+      const controlSignalConfig = this.usesMovementSignal() ? controlSignalMovement : controlSignalSpeed;
       combinedConfig = merge(generatedConfig, controlSignalConfig, {
         arrayMerge: overwriteMerge,
       });
@@ -506,6 +526,9 @@ class OBDTool extends React.Component {
     let mergedConfigTemp = merge(formData, combinedConfig, {
       arrayMerge: overwriteMerge,
     });
+    if (enableControlSignal && this.usesMovementSignal()) {
+      mergedConfigTemp = ensureGnssMovementFilter(mergedConfigTemp).config;
+    }
 
     this.setState({ mergedConfig: mergedConfigTemp }, () => {
       // Validate merged config against schema using AJV directly
@@ -548,16 +571,22 @@ class OBDTool extends React.Component {
     
     // Always regenerate merged config using current formData to ensure we use latest config state
     const overwriteMerge = (destinationArray, sourceArray, options) => sourceArray;
-    const freshMergedConfig = merge(formData, combinedConfig, {
+    let freshMergedConfig = merge(formData, combinedConfig, {
       arrayMerge: overwriteMerge,
     });
-    
+    let addedMovementFilter = false;
+    if (enableControlSignal && this.usesMovementSignal()) {
+      ({ config: freshMergedConfig, added: addedMovementFilter } = ensureGnssMovementFilter(freshMergedConfig));
+    }
+
     this.props.setConfigContent(freshMergedConfig);
     this.props.setUpdatedFormData(freshMergedConfig);
-    
+
     // Show warning with success message included, or just success
     if (!enableControlSignal) {
       this.props.showAlert("warning", "Merged OBD transmit list with Configuration File. Important: If your CANedge transmits data while the vehicle ignition is off it can drain the vehicle battery. Use a control signal to start/stop transmission or ensure the device powers off with the ignition (e.g. by changing the installation setup or manually disconnecting the device).");
+    } else if (addedMovementFilter) {
+      this.props.showAlert("success", "Merged OBD transmit list with Configuration File (added a GnssMovement filter in CAN-internal, required by the control signal)");
     } else {
       this.props.showAlert("success", "Merged OBD transmit list with Configuration File");
     }
@@ -609,7 +638,8 @@ class OBDTool extends React.Component {
     const configFileName = editorConfigFiles && editorConfigFiles.length > 0 
       ? editorConfigFiles[0].name 
       : "";
-    const isVersion0109 = configFileName.includes("01.09");
+    const isVersionSupported = revisionAtLeast(this.getConfigRevision(), MIN_FIRMWARE_OBD);
+    const useMovementSignal = this.usesMovementSignal();
     
     // Check if device supports GNSS
     const hasGnssSupport = formData && formData.gnss !== undefined;
@@ -623,8 +653,8 @@ class OBDTool extends React.Component {
     const maxOffset = selectedPids.length > 0 ? (selectedPids.length - 1) * spacing : 0;
     const period = maxOffset + spacing;
 
-    // Show version warning if not 01.09
-    if (configFileName && !isVersion0109) {
+    // Show version warning if below the minimum revision
+    if (configFileName && !isVersionSupported) {
       return (
         <div>
           <h4>OBD tool</h4>
@@ -919,10 +949,12 @@ class OBDTool extends React.Component {
                 disabled={!hasGnssSupport}
                 style={{ marginRight: "6px" }}
               />
-              Add GPS-based speed control signal
+              {useMovementSignal ? "Add GPS/IMU movement control signal" : "Add GPS-based speed control signal"}
             </label>
             <p className="field-description field-description-shift">
-              If the device is powered continuously (even when the vehicle ignition is off), transmitting requests may drain the vehicle battery quickly. To avoid this you can add a control signal that starts/stops logging on all CAN channels and starts/stops transmission on CAN1/CAN2 depending on whether the vehicle speed is above a certain threshold. Requires a CANedge incl. internal GPS/IMU.
+              {useMovementSignal
+                ? "If the device is powered continuously (even when the vehicle ignition is off), transmitting requests may drain the vehicle battery quickly. To avoid this you can add a control signal that starts logging on all CAN channels and transmission on CAN1/CAN2 after 1 second of vehicle movement - and stops after 3 minutes of standstill (so short stops, e.g. at traffic lights, do not interrupt the data). Requires a CANedge incl. internal GPS/IMU."
+                : "If the device is powered continuously (even when the vehicle ignition is off), transmitting requests may drain the vehicle battery quickly. To avoid this you can add a control signal that starts/stops logging on all CAN channels and starts/stops transmission on CAN1/CAN2 depending on whether the vehicle speed is above a certain threshold. Requires a CANedge incl. internal GPS/IMU."}
             </p>
           </div>
         )}

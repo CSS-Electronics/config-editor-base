@@ -183,7 +183,7 @@ The module includes built-in tools for OBD configuration and filter building. Th
 Generates OBD-II transmit lists for CANedge devices. Key features:
 - **PID Selection**: Select standard OBD-II PIDs from a built-in database
 - **Supported PIDs Parser**: Parse response data to identify vehicle-supported PIDs
-- **Control Signal**: Optional GPS-based speed control signal to prevent battery drain when vehicle is off
+- **Control Signal**: Optional GPS/IMU control signal to prevent battery drain when vehicle is off (FW 01.10.XX+: start after 1 s of movement, stop after 3 min stationary via the internal `GnssMovement` message, which is added to CAN-internal if not recorded; FW 01.09.XX: speed above 0.2 m/s)
 - **Transmit List Generation**: Outputs partial JSON for merging with device configuration
 
 ```jsx
@@ -204,8 +204,9 @@ Analyzes CSV log files to help users create optimized CAN filters. Key features:
 - **CSV Analysis**: Load mdf2csv output to see CAN ID distribution by size contribution
 - **DBC Matching**: Match CAN IDs to DBC message names and signals
 - **J1939 PGN Grouping**: Group 29-bit IDs by PGN for J1939/ISOBUS protocols
-- **Filter Generation**: Generate acceptance filters with optional prescalers
+- **Filter Generation**: Generate acceptance filters with optional prescalers (Count, Time, Data and Simple; Simple is the default for FW 01.10.XX+, else None)
 - **Reset Filters**: Reset CAN channel filters to defaults (record everything)
+- **Filtered summary**: Simulate the current Configuration File filters/prescalers on the CSV (mirrors the firmware prescaler logic) to estimate the size reduction (byte-weighted)
 
 ```jsx
 import { FilterBuilderTool } from "config-editor-base";
@@ -225,30 +226,13 @@ The `deviceType` prop controls device-specific behavior:
 
 ### Updating for New Firmware Revisions
 
-When a new firmware revision is released (e.g., CANedge 01.10.XX), update these files:
+When a new CANedge firmware revision is released (e.g. 01.10.XX), the full cross-repo checklist (config-editor-base, config-editor-tools, CANcloud, config-editor, CANedge Intro) is in the project skill `.claude/skills/new-canedge-firmware-revision/SKILL.md`. For this package:
 
-#### 1. Supported Firmware Versions (`FilterBuilderTool.js`)
-```javascript
-// Add new version to the supported arrays at top of file:
-const SUPPORTED_FIRMWARE_CANEDGE = ["01.08", "01.09", "01.10"];  // Add here
-const SUPPORTED_FIRMWARE_CANMOD_ROUTER = ["01.02"];
-```
-
-#### 2. Default Filter Configs (`src/editorBaseTools/filterBuilder/`)
-If the filter schema changes, create new default filter JSON files:
-- `canedge-default-filters-XX.YY.json`
-- `canedge-default-filters-gps-XX.YY.json`
-- `canmod-router-default-filters-XX.YY.json`
-
-Then update imports in `FilterBuilderTool.js` if structure changes.
-
-#### 3. Control Signal Config (`src/editorBaseTools/obd/`)
-If the control signal schema changes:
-- Create `control-signal-internal-gps-XX.YY.json`
-- Update import in `OBDTool.js`
-
-#### 4. Schema Files (`dist/schema/`)
-Add new schema and uischema files to the appropriate folders and update `schemaAry`/`uiSchemaAry` in `Editor.js`.
+1. **Schema files**: copy `schema-XX.YY.json` from each device's firmware zip into `dist/schema/<device>/` (CANedge1, CANedge1 GNSS, CANedge2, CANedge2 GNSS, CANedge3 GNSS) and the CANedge3 GNSS `config-XX.YY.json` into `dist/schema/DemoConfig/`.
+2. **UIschemas**: `node scripts/build-uischemas.mjs <path>/uischema-XX.YY.json` (CANedge1/CANedge2 variant from the firmware zip) writes `dist/schema/Advanced/` (= firmware uischema) and `dist/schema/Simple/` (= Advanced + `scripts/uischema-simple-overlay.json`).
+3. **Demo config**: update `demoConfig` in `src/editorBase/utils.js` and the inline demo in `publicUiSchemaFiles` (`src/editorBase/actions.js`).
+4. **Editor tools**: revision gates use `revisionAtLeast()` (`src/editorBase/utils.js`), so newer revisions work automatically. Only add revision-specific files if defaults change: `src/editorBaseTools/filterBuilder/canedge-default-filters[-gps]-XX.YY.json` (picked by revision in `FilterBuilderTool.js` `onReset`) and `src/editorBaseTools/obd/control-signal-internal-gps-XX.YY.json` (picked in `OBDTool.js`). New prescaler types need `filterEvaluator.js` `applyPrescaler` + the `prescalerOptions` UI.
+5. **Example app**: add the new entries to `schemaAry` / `uiSchemaAry` in `example/src/editor/Editor.js` (the first `uiSchemaAry` entry is the default).
 
 ---
 

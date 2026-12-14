@@ -1,0 +1,183 @@
+{
+  "general": {
+    "debug": {
+      "ui:widget": "hidden"
+    }
+  },
+  "log": {
+    "file": {
+      "split_time_offset": {
+        "ui:widget": "hidden"
+      }
+    },
+    "compression": {
+      "ui:widget": "hidden"
+    },
+    "encryption": {
+      "ui:widget": "hidden"
+    }
+  },
+  "rtc": {
+    "timezone": {
+      "ui:widget": "hidden"
+    },
+    "sync": {
+      "ui:widget": "hidden"
+    },
+    "adjustment": {
+      "ui:widget": "hidden"
+    },
+    "tolerance": {
+      "ui:widget": "hidden"
+    },
+    "ntp_server": {
+      "ui:widget": "hidden"
+    },
+    "message": {
+      "ui:widget": "hidden"
+    },
+    "valid_signal": {
+      "ui:widget": "hidden"
+    },
+    "time_signal": {
+      "ui:widget": "hidden"
+    }
+  },
+  "can_internal": {
+    "general": {
+      "ui:widget": "hidden"
+    },
+    "filter": {
+      "ui:widget": "hidden"
+    },
+    "control": {
+      "ui:widget": "hidden"
+    }
+  },
+  "can_1": {
+    "general": {
+      "ui:widget": "hidden"
+    },
+    "phy": {
+      "mode": {
+        "classNames": "col-sm-12"
+      },
+      "retransmission": {
+        "ui:widget": "hidden"
+      },
+      "fd_spec": {
+        "ui:widget": "hidden"
+      }
+    },
+    "filter": {
+      "ui:widget": "hidden"
+    },
+    "transmit": {
+      "items": {
+        "name": {
+          "classNames": "col-sm-2 smaller-margins"
+        },
+        "id": {
+          "classNames": "col-sm-2 smaller-margins"
+        },
+        "period": {
+          "classNames": "col-sm-2 smaller-margins"
+        },
+        "delay": {
+          "classNames": "col-sm-2 smaller-margins"
+        },
+        "frame_format": {
+          "ui:widget": "hidden"
+        },
+        "brs": {
+          "ui:widget": "hidden"
+        },
+        "state": {
+          "ui:widget": "hidden"
+        }
+      }
+    },
+    "control": {
+      "ui:widget": "hidden"
+    }
+  },
+  "can_2": {
+    "general": {
+      "ui:widget": "hidden"
+    },
+    "phy": {
+      "mode": {
+        "classNames": "col-sm-12"
+      },
+      "retransmission": {
+        "ui:widget": "hidden"
+      },
+      "fd_spec": {
+        "ui:widget": "hidden"
+      }
+    },
+    "filter": {
+      "ui:widget": "hidden"
+    },
+    "transmit": {
+      "items": {
+        "name": {
+          "classNames": "col-sm-2 smaller-margins"
+        },
+        "id": {
+          "classNames": "col-sm-2 smaller-margins"
+        },
+        "period": {
+          "classNames": "col-sm-2 smaller-margins"
+        },
+        "delay": {
+          "classNames": "col-sm-2 smaller-margins"
+        },
+        "frame_format": {
+          "ui:widget": "hidden"
+        },
+        "brs": {
+          "ui:widget": "hidden"
+        },
+        "state": {
+          "ui:widget": "hidden"
+        }
+      }
+    },
+    "control": {
+      "ui:widget": "hidden"
+    }
+  },
+  "connect": {
+    "wifi": {
+      "accesspoint": {
+        "items": {
+          "minrssi": {
+            "ui:widget": "hidden"
+          }
+        }
+      }
+    },
+    "s3": {
+      "server": {
+        "signed_payload": {
+          "ui:widget": "hidden"
+        }
+      }
+    }
+  },
+  "gnss": {
+    "alignment": {
+      "ui:widget": "hidden"
+    },
+    "system": {
+      "ui:widget": "hidden"
+    },
+    "dyn_model": {
+      "ui:widget": "hidden"
+    },
+    "sensor_fusion": {
+      "ui:widget": "hidden"
+    }
+  }
+}

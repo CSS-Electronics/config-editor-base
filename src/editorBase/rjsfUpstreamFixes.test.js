@@ -120,7 +120,7 @@ describe('rjsf dependency defaults (was: rjsf #5198, both faces)', () => {
   })
 
   it('produces a valid CANedge ID-filter row on its own', () => {
-    const schema = load('CANedge2', 'schema-01.09.json')
+    const schema = load('CANedge2', 'schema-01.10.json')
     const itemSchema = schema.definitions.can_filter_id.items
     const row = createSchemaUtils(validator, schema).getDefaultFormState(itemSchema)
 
@@ -129,7 +129,7 @@ describe('rjsf dependency defaults (was: rjsf #5198, both faces)', () => {
   })
 
   it('fills the value a newly picked prescaling type introduces, at the real nesting depth', () => {
-    const schema = load('CANedge2', 'schema-01.09.json')
+    const schema = load('CANedge2', 'schema-01.10.json')
     const schemaUtils = createSchemaUtils(validator, schema)
     const config = schemaUtils.getDefaultFormState(schema)
     const row = schemaUtils.getDefaultFormState(schema.definitions.can_filter_id.items)

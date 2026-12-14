@@ -69,7 +69,7 @@ describe('rjsf Form sanitizes a nested dependencies branch switch', () => {
   })
 
   it('corrects brs on a CANedge transmit row', async () => {
-    const schema = load('CANedge2', 'schema-01.09.json')
+    const schema = load('CANedge2', 'schema-01.10.json')
     const config = createSchemaUtils(validator, schema).getDefaultFormState(schema)
     config.can_1.transmit = [{ name: 'm', state: 1, id_format: 0, frame_format: 1, brs: 1, log: 0, period: 1000, delay: 0, id: '1FF', data: '00' }]
     const form = await mountForm(schema, config)
@@ -93,7 +93,7 @@ describe('rjsf Form sanitizes a nested dependencies branch switch', () => {
   })
 
   it('fills prescaler_value when a filter row picks a prescaling type', async () => {
-    const schema = load('CANedge2', 'schema-01.09.json')
+    const schema = load('CANedge2', 'schema-01.10.json')
     const schemaUtils = createSchemaUtils(validator, schema)
     const config = schemaUtils.getDefaultFormState(schema)
     config.can_1.filter.id = [schemaUtils.getDefaultFormState(schema.definitions.can_filter_id.items)]

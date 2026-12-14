@@ -82,8 +82,8 @@ export const publicUiSchemaFiles = (uiSchemaAry, schemaAry, demoMode) => {
       ))
 
       // pass default CE3 config for demo
-      const demoFileName = "config-01.09.json"
-      const demoContent = {"general":{"device":{"meta":"Demo Config CE3G"},"security":{},"debug":{"syslog":1,"restart_timer":24}},"log":{"file":{"split_size":512,"split_time_period":900,"split_time_offset":0,"cyclic":1},"compression":{"level":0},"encryption":{"state":0},"error_frames":{"state":0}},"rtc":{"sync":2,"timezone":0,"adjustment":0,"tolerance":30},"secondaryport":{"power_schedule":[]},"can_internal":{"general":{"rx_state":1,"tx_state":1},"filter":{"id":[{"name":"Heartbeat","state":0,"type":0,"id_format":0,"method":0,"f1":"2","f2":"2","prescaler_type":0},{"name":"TimeCalendar","state":0,"type":0,"id_format":0,"method":0,"f1":"3","f2":"3","prescaler_type":0},{"name":"TimeExternal","state":0,"type":0,"id_format":0,"method":0,"f1":"5","f2":"5","prescaler_type":0},{"name":"GnssStatus","state":1,"type":0,"id_format":0,"method":0,"f1":"65","f2":"65","prescaler_type":0},{"name":"GnssTime","state":1,"type":0,"id_format":0,"method":0,"f1":"66","f2":"66","prescaler_type":0},{"name":"GnsssPosition","state":1,"type":0,"id_format":0,"method":0,"f1":"67","f2":"67","prescaler_type":0},{"name":"GnssAltitude","state":1,"type":0,"id_format":0,"method":0,"f1":"68","f2":"68","prescaler_type":0},{"name":"GnssAttitude","state":1,"type":0,"id_format":0,"method":0,"f1":"69","f2":"69","prescaler_type":0},{"name":"GnssDistance","state":1,"type":0,"id_format":0,"method":0,"f1":"6A","f2":"6A","prescaler_type":0},{"name":"GnssSpeed","state":1,"type":0,"id_format":0,"method":0,"f1":"6B","f2":"6B","prescaler_type":0},{"name":"GnssGeofence","state":1,"type":0,"id_format":0,"method":0,"f1":"6C","f2":"6C","prescaler_type":0},{"name":"ImuAlign","state":1,"type":0,"id_format":0,"method":0,"f1":"6E","f2":"6E","prescaler_type":0},{"name":"ImuAcc","state":1,"type":0,"id_format":0,"method":0,"f1":"6F","f2":"6F","prescaler_type":0}]},"control":{"control_rx_state":0,"control_tx_state":0,"start":{"message":{"chn":0,"id_format":0,"id":"0","id_mask":"7FF"},"signal":{"type":0,"byteorder":0,"bitpos":0,"length":0,"factor":0,"offset":0},"trigger_high":0,"trigger_low":0},"stop":{"message":{"chn":0,"id_format":0,"id":"0","id_mask":"7FF"},"signal":{"type":0,"byteorder":0,"bitpos":0,"length":0,"factor":0,"offset":0},"trigger_high":0,"trigger_low":0}}},"can_1":{"general":{"rx_state":1,"tx_state":1},"phy":{"mode":0,"retransmission":1,"fd_spec":0,"bit_rate_cfg_mode":0},"filter":{"remote_frames":0,"id":[{"name":"AllStandardID","state":1,"type":0,"id_format":0,"method":0,"f1":"0","f2":"7FF","prescaler_type":0},{"name":"AllExtendedID","state":1,"type":0,"id_format":1,"method":0,"f1":"0","f2":"1FFFFFFF","prescaler_type":0}]},"control":{"control_rx_state":0,"control_tx_state":0,"start":{"message":{"chn":1,"id_format":0,"id":"0","id_mask":"7FF"},"signal":{"type":0,"byteorder":0,"bitpos":0,"length":0,"factor":0,"offset":0},"trigger_high":0,"trigger_low":0},"stop":{"message":{"chn":1,"id_format":0,"id":"0","id_mask":"7FF"},"signal":{"type":0,"byteorder":0,"bitpos":0,"length":0,"factor":0,"offset":0},"trigger_high":0,"trigger_low":0}}},"can_2":{"general":{"rx_state":1,"tx_state":1},"phy":{"mode":0,"retransmission":1,"fd_spec":0,"bit_rate_cfg_mode":0},"filter":{"remote_frames":0,"id":[{"name":"AllStandardID","state":1,"type":0,"id_format":0,"method":0,"f1":"0","f2":"7FF","prescaler_type":0},{"name":"AllExtendedID","state":1,"type":0,"id_format":1,"method":0,"f1":"0","f2":"1FFFFFFF","prescaler_type":0}]},"control":{"control_rx_state":0,"control_tx_state":0,"start":{"message":{"chn":2,"id_format":0,"id":"0","id_mask":"7FF"},"signal":{"type":0,"byteorder":0,"bitpos":0,"length":0,"factor":0,"offset":0},"trigger_high":0,"trigger_low":0},"stop":{"message":{"chn":2,"id_format":0,"id":"0","id_mask":"7FF"},"signal":{"type":0,"byteorder":0,"bitpos":0,"length":0,"factor":0,"offset":0},"trigger_high":0,"trigger_low":0}}},"lin_1":{"phy":{"mode":0,"bit_rate":19200}},"lin_2":{"phy":{"mode":0,"bit_rate":19200}},"routing":[{"name":"CAN9_Pos_To_CAN1","state":1,"log":0,"chn_src":0,"id_format_src":0,"id_src":"67","chn_dst":1,"id_format_dst":0,"id_dst":"42A"},{"name":"LIN1_SoC_To_CAN2","state":1,"log":0,"chn_src":3,"id_format_src":0,"id_src":"22","chn_dst":2,"id_format_dst":0,"id_dst":"321"}],"connect":{"cellular":{"keyformat":0,"pin":"1234","apn":"myapn.net","roaming":1},"protocol":0,"s3":{"sync":{"ota":600,"heartbeat":300,"logfiles":1},"server":{"endpoint":"https://s3.us-east-1.amazonaws.com","port":443,"bucket":"mytestbucket","region":"us-east-1","request_style":1,"accesskey":"AKIASLWXLZB45BCE2X5O","keyformat":0,"secretkey":"DiI12zYEf12312ASDZZZZdasdasihNqr9E34z","signed_payload":0}}},"gnss":{"system":5,"invalid_signals":0,"alignment":{"method":0,"z":0,"y":0,"x":0},"geofence":[],"dyn_model":0}}
+      const demoFileName = "config-01.10.json"
+      const demoContent = {"general":{"device":{"meta":"Demo Config CE3G"},"security":{},"debug":{"syslog":1,"restart_timer":24}},"log":{"file":{"split_size":512,"split_time_period":900,"split_time_offset":0,"cyclic":1},"compression":{"level":0},"encryption":{"state":0},"error_frames":{"state":0}},"rtc":{"sync":2,"timezone":0,"adjustment":0,"tolerance":30},"secondaryport":{"power_schedule":[]},"can_internal":{"general":{"rx_state":1,"tx_state":1},"filter":{"id":[{"name":"Heartbeat","state":0,"type":0,"id_format":0,"method":0,"f1":"2","f2":"2","prescaler_type":0},{"name":"TimeCalendar","state":0,"type":0,"id_format":0,"method":0,"f1":"3","f2":"3","prescaler_type":0},{"name":"TimeExternal","state":0,"type":0,"id_format":0,"method":0,"f1":"5","f2":"5","prescaler_type":0},{"name":"GnssStatus","state":1,"type":0,"id_format":0,"method":0,"f1":"65","f2":"65","prescaler_type":0},{"name":"GnssTime","state":1,"type":0,"id_format":0,"method":0,"f1":"66","f2":"66","prescaler_type":0},{"name":"GnssPosition","state":1,"type":0,"id_format":0,"method":0,"f1":"67","f2":"67","prescaler_type":0},{"name":"GnssAltitude","state":1,"type":0,"id_format":0,"method":0,"f1":"68","f2":"68","prescaler_type":0},{"name":"GnssAttitude","state":1,"type":0,"id_format":0,"method":0,"f1":"69","f2":"69","prescaler_type":0},{"name":"GnssDistance","state":1,"type":0,"id_format":0,"method":0,"f1":"6A","f2":"6A","prescaler_type":0},{"name":"GnssSpeed","state":1,"type":0,"id_format":0,"method":0,"f1":"6B","f2":"6B","prescaler_type":0},{"name":"GnssGeofence","state":1,"type":0,"id_format":0,"method":0,"f1":"6C","f2":"6C","prescaler_type":0},{"name":"GnssMovement","state":1,"type":0,"id_format":0,"method":0,"f1":"6D","f2":"6D","prescaler_type":0},{"name":"ImuAlign","state":1,"type":0,"id_format":0,"method":0,"f1":"6E","f2":"6E","prescaler_type":0},{"name":"ImuData","state":1,"type":0,"id_format":0,"method":0,"f1":"6F","f2":"6F","prescaler_type":1,"prescaler_value":10}]},"control":{"control_rx_state":0,"control_tx_state":0,"start":{"message":{"chn":0,"id_format":0,"id":"0","id_mask":"7FF"},"signal":{"type":0,"byteorder":0,"bitpos":0,"length":0,"factor":0,"offset":0},"trigger_high":0,"trigger_low":0},"stop":{"message":{"chn":0,"id_format":0,"id":"0","id_mask":"7FF"},"signal":{"type":0,"byteorder":0,"bitpos":0,"length":0,"factor":0,"offset":0},"trigger_high":0,"trigger_low":0}}},"can_1":{"general":{"rx_state":1,"tx_state":1},"phy":{"mode":0,"retransmission":1,"fd_spec":0,"bit_rate_cfg_mode":0},"filter":{"remote_frames":0,"id":[{"name":"AllStandardID","state":1,"type":0,"id_format":0,"method":0,"f1":"0","f2":"7FF","prescaler_type":0},{"name":"AllExtendedID","state":1,"type":0,"id_format":1,"method":0,"f1":"0","f2":"1FFFFFFF","prescaler_type":0}]},"control":{"control_rx_state":0,"control_tx_state":0,"start":{"message":{"chn":1,"id_format":0,"id":"0","id_mask":"7FF"},"signal":{"type":0,"byteorder":0,"bitpos":0,"length":0,"factor":0,"offset":0},"trigger_high":0,"trigger_low":0},"stop":{"message":{"chn":1,"id_format":0,"id":"0","id_mask":"7FF"},"signal":{"type":0,"byteorder":0,"bitpos":0,"length":0,"factor":0,"offset":0},"trigger_high":0,"trigger_low":0}}},"can_2":{"general":{"rx_state":1,"tx_state":1},"phy":{"mode":0,"retransmission":1,"fd_spec":0,"bit_rate_cfg_mode":0},"filter":{"remote_frames":0,"id":[{"name":"AllStandardID","state":1,"type":0,"id_format":0,"method":0,"f1":"0","f2":"7FF","prescaler_type":0},{"name":"AllExtendedID","state":1,"type":0,"id_format":1,"method":0,"f1":"0","f2":"1FFFFFFF","prescaler_type":0}]},"control":{"control_rx_state":0,"control_tx_state":0,"start":{"message":{"chn":2,"id_format":0,"id":"0","id_mask":"7FF"},"signal":{"type":0,"byteorder":0,"bitpos":0,"length":0,"factor":0,"offset":0},"trigger_high":0,"trigger_low":0},"stop":{"message":{"chn":2,"id_format":0,"id":"0","id_mask":"7FF"},"signal":{"type":0,"byteorder":0,"bitpos":0,"length":0,"factor":0,"offset":0},"trigger_high":0,"trigger_low":0}}},"lin_1":{"phy":{"mode":0,"bit_rate":19200}},"lin_2":{"phy":{"mode":0,"bit_rate":19200}},"routing":[{"name":"CAN9_Pos_To_CAN1","state":1,"log":0,"chn_src":0,"id_format_src":0,"id_src":"67","chn_dst":1,"id_format_dst":0,"id_dst":"42A"},{"name":"LIN1_SoC_To_CAN2","state":1,"log":0,"chn_src":3,"id_format_src":0,"id_src":"22","chn_dst":2,"id_format_dst":0,"id_dst":"321"}],"connect":{"cellular":{"keyformat":0,"pin":"1234","apn":"myapn.net","roaming":1},"protocol":0,"s3":{"sync":{"ota":600,"heartbeat":300,"logfiles":1},"server":{"endpoint":"https://s3.us-east-1.amazonaws.com","port":443,"bucket":"mytestbucket","region":"us-east-1","request_style":1,"accesskey":"AKIASLWXLZB45BCE2X5O","keyformat":0,"secretkey":"DiI12zYEf12312ASDZZZZdasdasihNqr9E34z","signed_payload":0}}},"gnss":{"system":5,"invalid_signals":0,"alignment":{"method":0,"z":0,"y":0,"x":0},"geofence":[],"dyn_model":0}}
       dispatch(setConfigContent(demoContent));
       dispatch(setUpdatedFormData(demoContent));
       dispatch(setConfigFile([demoFileName]));
@@ -1034,6 +1034,61 @@ export const checkGNSSEstimate = (content) => {
 }
 
 
+// function for warning if a prescaler applies to J1939 transport protocol frames (TP.CM 0xEC00 / TP.DT 0xEB00),
+// either via an explicit filter or a broad one (e.g. AllExtendedID with Simple). Prescaled TP frames break
+// the reassembly of multi-frame messages (e.g. DM1). Filters are first-match, so the TP IDs are checked
+// against the first enabled 29-bit filter that matches them
+const J1939_TP_PFS = [0xEC, 0xEB];
+const isJ1939TpId = (id) => J1939_TP_PFS.includes((id >> 16) & 0x3FF); // DP/EDP = 0, PF = EC/EB
+
+export const findJ1939TpPrescaleFilters = (filters) => {
+  const enabled = (filters || []).filter((f) => f && f.state !== 0 && f.id_format === 1);
+  const candidates = new Set();
+  // typical TP IDs: priority 6/7, destination global/0, any source address
+  for (const prio of [6, 7]) for (const pf of J1939_TP_PFS) for (const da of [0xFF, 0x00]) for (let sa = 0; sa < 256; sa++) {
+    candidates.add(((prio << 26) | (pf << 16) | (da << 8) | sa) >>> 0);
+  }
+  // TP IDs named directly in a filter (e.g. range 18EB0000-18EBFFFF or mask f1 EB0000)
+  for (const f of enabled) {
+    for (const v of f.method === 0 ? [f.f1, f.f2] : [f.f1]) {
+      const id = parseInt(v, 16);
+      if (!isNaN(id) && isJ1939TpId(id)) candidates.add(id);
+    }
+  }
+  const matches = (f, id) => {
+    const f1 = parseInt(f.f1, 16);
+    const f2 = parseInt(f.f2, 16);
+    return f.method === 0 ? id >= f1 && id <= f2 : (f1 & f2) === (id & f2);
+  };
+  const hits = new Set();
+  for (const id of candidates) {
+    const first = enabled.find((f) => matches(f, id));
+    if (first && first.type === 0 && first.prescaler_type) hits.add(first);
+  }
+  return [...hits];
+};
+
+export const checkJ1939TpPrescaler = (content) => {
+
+  return function (dispatch) {
+    for (let i = 1; i < 3; i++) {
+      const filters = content["can_" + i] && content["can_" + i].filter && content["can_" + i].filter.id;
+      const hits = findJ1939TpPrescaleFilters(filters);
+      if (hits.length > 0) {
+        const names = hits.map((f) => "'" + (f.name || "(unnamed)") + "'").join(", ");
+        dispatch(
+          alertActions.set({
+            type: "warning",
+            message: "Your CAN CH" + i + " filter(s) " + names + " apply a prescaler to J1939 transport protocol frames (TP.CM 0xEC00 / TP.DT 0xEB00). If this is J1939 data, this breaks multi-frame messages (e.g. DM1). Add filters for these PGNs without a prescaler above your other filters",
+            autoClear: false,
+          })
+        );
+      }
+    }
+  }
+}
+
+
 // ------------------------------------------------------------
 // CONFIGURATION VALIDATION CHECKS:
 // Helper function to run all validation checks for CANedge configurations
@@ -1047,6 +1102,7 @@ export const runConfigurationWarningChecks = (content) => {
       dispatch(checkConfigTransmitExceedLimits(content))
       dispatch(checkConfigFiltersDisabled(content))
       dispatch(checkConfigFilterLimits(content))
+      dispatch(checkJ1939TpPrescaler(content))
       dispatch(checkConfigTls(content))
       dispatch(checkConfigAwsEndpoint(content))
       dispatch(checkS3OtaDisabled(content))

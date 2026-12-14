@@ -281,8 +281,27 @@ function applyPrescaler(frame, filter, prescalerState) {
       return true;
     }
     return false;
+
+  } else if (prescalerType === 4) {
+    // Simple prescaler (FW 01.10+, mirrors cMsgPrescalerSimple.c): record the first frame, any change
+    // of the payload (any byte or the data length), or when >= 1000 ms (whole ms) passed since the
+    // last recorded frame. Time and data reference both reset on every recorded frame.
+    const timestamp = Math.floor(frame.timestamp * 1000);
+    const currBytes = parseDataBytes(frame.dataBytes);
+
+    let accept = state.lastAcceptedTime === null || timestamp - state.lastAcceptedTime >= 1000;
+    if (!accept) {
+      const prevBytes = state.lastData;
+      accept = prevBytes.length !== currBytes.length || currBytes.some((b, i) => b !== prevBytes[i]);
+    }
+
+    if (accept) {
+      state.lastAcceptedTime = timestamp;
+      state.lastData = currBytes;
+    }
+    return accept;
   }
-  
+
   return true;
 }
 

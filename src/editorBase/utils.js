@@ -3,7 +3,16 @@
 
 // Toggle demo mode on/off
 // export const demoMode = false
-export const demoConfig = 'config-01.09.json'
+export const demoConfig = 'config-01.10.json'
+
+// True if a config revision "MM.mm" (e.g. "01.10") is >= min (e.g. "01.09")
+export const revisionAtLeast = (rev, min) => {
+  const parse = (r) => (typeof r === 'string' && /^\d{2}\.\d{2}$/.test(r) ? r.split('.').map(Number) : null)
+  const a = parse(rev)
+  const b = parse(min)
+  if (!a || !b) return false
+  return a[0] !== b[0] ? a[0] > b[0] : a[1] >= b[1]
+}
 
 export const regexUISchemaPublic = new RegExp(
   /^uischema-\d{2}\.\d{2}\.json/,

@@ -8,10 +8,12 @@ import CollapsiblePreview from "./CollapsiblePreview";
 import { parseDbcFiles, findDbcMatch, extractPgn } from "./dbcParser";
 import { evaluateFilters, defaultRouterBaseChannel } from "./filterEvaluator";
 import SimpleDropdown from "./SimpleDropdown";
+import { revisionAtLeast } from "../editorBase/utils";
 
 // Default filter configurations
 import canedgeDefaultFilters from "./filterBuilder/canedge-default-filters-01.09.json";
-import canedgeDefaultFiltersGps from "./filterBuilder/canedge-default-filters-gps-01.09.json";
+import canedgeDefaultFiltersGps0109 from "./filterBuilder/canedge-default-filters-gps-01.09.json";
+import canedgeDefaultFiltersGps0110 from "./filterBuilder/canedge-default-filters-gps-01.10.json";
 import canmodRouterDefaultFilters from "./filterBuilder/canmod-router-default-filters-01.02.json";
 
 import merge from "deepmerge";
@@ -21,7 +23,8 @@ const prescalerOptions = [
   { value: "none", label: "None" },
   { value: "count", label: "Count" },
   { value: "time", label: "Time" },
-  { value: "data", label: "Data" }
+  { value: "data", label: "Data" },
+  { value: "simple", label: "Simple" }
 ];
 
 // Filter limits per channel - CANedge
@@ -34,13 +37,12 @@ const MAX_FILTERS_CANMOD_ROUTER = 32;
 // Valid CAN channels for CANedge
 const CANEDGE_CHANNELS = ["CAN1", "CAN2", "CAN9"];
 
-// Supported firmware versions for merge/reset (add new versions to these arrays)
-const SUPPORTED_FIRMWARE_CANEDGE = ["01.08", "01.09"];
-const SUPPORTED_FIRMWARE_CANMOD_ROUTER = ["01.02"];
+// Minimum config revision for merge/reset/summary (newer revisions are supported automatically)
+const MIN_FIRMWARE_CANEDGE = "01.08";
+const MIN_FIRMWARE_CANMOD_ROUTER = "01.02";
 
-// Minimum firmware version for display purposes
-const MIN_FIRMWARE_CANEDGE = SUPPORTED_FIRMWARE_CANEDGE[0];
-const MIN_FIRMWARE_CANMOD_ROUTER = SUPPORTED_FIRMWARE_CANMOD_ROUTER[0];
+// Minimum CANedge config revision for the SIMPLE prescaler (prescaler_type 4)
+const MIN_FIRMWARE_SIMPLE_PRESCALER = "01.10";
 
 class FilterBuilderTool extends React.Component {
   constructor(props) {
@@ -77,7 +79,7 @@ class FilterBuilderTool extends React.Component {
       isLoading: false,
       // Filter builder state
       filterType: "acceptance", // "acceptance" or "rejection"
-      prescalerType: "none",
+      prescalerType: "simple",
       prescalerValue: 1,
       dataPrescalerMask: "",
       filterMergeMode: "replace", // "replace" or "append"
@@ -187,16 +189,40 @@ class FilterBuilderTool extends React.Component {
   }
 
   /**
-   * Check if firmware version is in supported list
+   * SIMPLE prescaler requires CANedge FW 01.10+ (allowed when no config is loaded)
+   */
+  isSimplePrescalerSupported() {
+    if (this.props.deviceType === "CANmod") return false;
+    const version = this.getConfigVersion();
+    return !version || revisionAtLeast(version, MIN_FIRMWARE_SIMPLE_PRESCALER);
+  }
+
+  /**
+   * Effective prescaler: SIMPLE is the default, but falls back to None for configs below 01.10
+   */
+  getPrescalerType() {
+    const { prescalerType } = this.state;
+    return prescalerType === "simple" && !this.isSimplePrescalerSupported() ? "none" : prescalerType;
+  }
+
+  componentDidUpdate(prevProps) {
+    // the effective prescaler depends on the loaded config revision
+    if (prevProps.editorConfigFiles !== this.props.editorConfigFiles && this.state.mergedEntries.some((e) => e.selected)) {
+      this.generateFilterConfig();
+    }
+  }
+
+  /**
+   * Check if the config revision is at/above the minimum supported revision
    */
   isFirmwareVersionSupported() {
     const version = this.getConfigVersion();
     if (!version) return false;
 
     if (this.props.deviceType === "CANmod") {
-      return SUPPORTED_FIRMWARE_CANMOD_ROUTER.includes(version);
+      return revisionAtLeast(version, MIN_FIRMWARE_CANMOD_ROUTER);
     }
-    return SUPPORTED_FIRMWARE_CANEDGE.includes(version);
+    return revisionAtLeast(version, MIN_FIRMWARE_CANEDGE);
   }
 
   /**
@@ -451,9 +477,13 @@ class FilterBuilderTool extends React.Component {
       // Calculate summary statistics
       const uniqueEntries = entries.length;
       const framesPerSecond = timeDeltaSeconds > 0 ? filteredFrames.length / timeDeltaSeconds : 0;
-      // Estimate filtered file size based on reduction
-      const filteredFileSize = this.csvFileSize * (1 - reductionPercent / 100);
-      const mbPerMin = timeDeltaSeconds > 0 ? (filteredFileSize / (1024 * 1024)) / (timeDeltaSeconds / 60) : 0;
+      // Size reduction is byte-weighted (frame data length), not frame-count based, so prescaling
+      // long CAN FD frames vs short frames is reflected correctly
+      const originalWeight = this.state.csvData && this.state.csvData.totalWeight;
+      const sizeReductionPercent = originalWeight > 0 ? (1 - totalWeight / originalWeight) * 100 : reductionPercent;
+      const filteredFileSize = this.csvFileSize * (1 - sizeReductionPercent / 100);
+      const originalTimeDelta = (this.state.csvData && this.state.csvData.timeDeltaSeconds) || timeDeltaSeconds;
+      const mbPerMin = originalTimeDelta > 0 ? (filteredFileSize / (1024 * 1024)) / (originalTimeDelta / 60) : 0;
       // Calculate average data length for MF4/CSV ratio estimation
       const totalDataLength = filteredFrames.reduce((sum, f) => sum + (f.dataLength || 0), 0);
       const avgDataLength = filteredFrames.length > 0 ? totalDataLength / filteredFrames.length : 8;
@@ -483,7 +513,7 @@ class FilterBuilderTool extends React.Component {
           channelStats,
           avgDataLength
         },
-        reductionPercent,
+        reductionPercent: sizeReductionPercent,
         filteredFileSize
       };
     } catch (e) {
@@ -850,7 +880,8 @@ class FilterBuilderTool extends React.Component {
    * Generate filter configuration from selected entries
    */
   generateFilterConfig() {
-    const { mergedEntries, groupJ1939Pgns, filterType, prescalerType, prescalerValue, dataPrescalerMask, csvData } = this.state;
+    const { mergedEntries, groupJ1939Pgns, filterType, prescalerValue, dataPrescalerMask, csvData } = this.state;
+    const prescalerType = this.getPrescalerType();
 
     // Get selected entries
     const selectedEntries = mergedEntries.filter(e => e.selected);
@@ -950,6 +981,8 @@ class FilterBuilderTool extends React.Component {
         } else if (prescalerType === "data") {
           prescaler_type = 3;
           prescaler_value = dataPrescalerMask || "";
+        } else if (prescalerType === "simple") {
+          prescaler_type = 4;
         }
 
         if (entry.isGroup && groupJ1939Pgns && entry.groupedIds) {
@@ -1408,7 +1441,9 @@ class FilterBuilderTool extends React.Component {
     if (deviceType === "CANmod" && isCanmodRouter) {
       defaultFilters = canmodRouterDefaultFilters;
     } else if (isGnssDevice) {
-      defaultFilters = canedgeDefaultFiltersGps;
+      defaultFilters = revisionAtLeast(this.getConfigVersion(), "01.10")
+        ? canedgeDefaultFiltersGps0110
+        : canedgeDefaultFiltersGps0109;
     } else {
       defaultFilters = canedgeDefaultFilters;
     }
@@ -1929,7 +1964,7 @@ class FilterBuilderTool extends React.Component {
                   {/* Filtered indicator - below stats */}
                   {isFiltered && (
                     <div style={{ color: "#5cb85c", marginTop: "4px" }}>
-                      Showing filtered summary (reduction: <strong>{this.state.filterReductionPercent.toFixed(1)}%</strong>)
+                      Showing filtered summary (estimated size reduction: <strong>{this.state.filterReductionPercent.toFixed(1)}%</strong>)
                     </div>
                   )}
 
@@ -1973,8 +2008,15 @@ class FilterBuilderTool extends React.Component {
                       <div className="col-xs-6">
                         <SimpleDropdown
                           name="Prescaler"
-                          options={prescalerOptions}
-                          value={this.state.prescalerType}
+                          options={prescalerOptions
+                            // CANmod.router has no Simple prescaler (CANedge FW 01.10.XX+ only)
+                            .filter((opt) => opt.value !== "simple" || this.props.deviceType !== "CANmod")
+                            .map((opt) =>
+                              opt.value === "simple" && !this.isSimplePrescalerSupported()
+                                ? { ...opt, label: `Simple (requires FW ${MIN_FIRMWARE_SIMPLE_PRESCALER}.XX+)`, isDisabled: true }
+                                : opt
+                            )}
+                          value={this.getPrescalerType()}
                           onChange={(opt) => this.setState({ prescalerType: opt.value }, () => this.generateFilterConfig())}
                         />
                       </div>
@@ -1982,22 +2024,27 @@ class FilterBuilderTool extends React.Component {
                   </div>
 
                   {/* Prescaler value input - below dropdowns */}
-                  {this.state.filterType === "acceptance" && this.state.prescalerType !== "none" && (
+                  {this.state.filterType === "acceptance" && this.getPrescalerType() === "simple" && (
+                    <p className="field-description field-description-shift">
+                      Records on any data change, plus at least ~1 frame/s per ID while the message is present
+                    </p>
+                  )}
+                  {this.state.filterType === "acceptance" && this.getPrescalerType() !== "none" && this.getPrescalerType() !== "simple" && (
                     <div className="form-group pl0 field-string">
-                      {this.state.prescalerType === "count" && "Count value"}
-                      {this.state.prescalerType === "time" && "Time interval (ms)"}
-                      {this.state.prescalerType === "data" && "Data mask (hex)"}
-                      {(this.state.prescalerType === "count" || this.state.prescalerType === "time") && (
+                      {this.getPrescalerType() === "count" && "Count value"}
+                      {this.getPrescalerType() === "time" && "Time interval (ms)"}
+                      {this.getPrescalerType() === "data" && "Data mask (hex)"}
+                      {(this.getPrescalerType() === "count" || this.getPrescalerType() === "time") && (
                         <input
                           type="number"
                           className="form-control encryption-input"
                           min="1"
-                          max={this.state.prescalerType === "count" ? 256 : 4194304}
+                          max={this.getPrescalerType() === "count" ? 256 : 4194304}
                           value={this.state.prescalerValue}
                           onChange={(e) => this.setState({ prescalerValue: parseInt(e.target.value) || 1 }, () => this.generateFilterConfig())}
                         />
                       )}
-                      {this.state.prescalerType === "data" && (
+                      {this.getPrescalerType() === "data" && (
                         <input
                           type="text"
                           className="form-control encryption-input"
@@ -2009,14 +2056,14 @@ class FilterBuilderTool extends React.Component {
                             }
                           }}
                           placeholder=""
-                          title="Example: Blank matches all bytes, FF matches 8 bytes, FFFFFFFF matches 64 bytes"
+                          title="Example: Blank matches all bytes, FF matches 8 bytes, FFFFFFFFFFFFFFFF matches 64 bytes"
                           style={{ fontFamily: "monospace" }}
                         />
                       )}
                       <span className="field-description field-description-shift">
-                        {this.state.prescalerType === "count" && "Accept every Nth message (1-256)"}
-                        {this.state.prescalerType === "time" && "Minimum time between messages (1-4194304 ms)"}
-                        {this.state.prescalerType === "data" && "Hex mask for data change detection"}
+                        {this.getPrescalerType() === "count" && "Accept every Nth message (1-256)"}
+                        {this.getPrescalerType() === "time" && "Minimum time between messages (1-4194304 ms)"}
+                        {this.getPrescalerType() === "data" && "Hex mask for data change detection"}
                       </span>
                     </div>
                   )}
