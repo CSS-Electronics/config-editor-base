@@ -1,4 +1,4 @@
-import { collectConfigurationWarnings } from "./actions";
+import { collectConfigurationWarnings, findJ1939TpPrescaleFilters } from "./actions";
 
 describe("collectConfigurationWarnings", () => {
   it("collects warnings from a CANedge config without dispatching alerts", () => {
@@ -60,28 +60,30 @@ describe("collectConfigurationWarnings", () => {
     const allExt = (p) => flt("AllExtendedID", 0, "0", "1FFFFFFF", p);
     const tpPassThrough = [flt("TP.CM", 1, "EC0000", "3FF0000"), flt("TP.DT", 1, "EB0000", "3FF0000")];
 
-    it("warns on a broad Simple prescaler covering the TP PGNs", () => {
-      const w = tpWarnings([allExt(4)]);
+    it("warns on explicit prescaled TP filters (range and mask, any prescaler type)", () => {
+      const w = tpWarnings([flt("TPDT", 0, "18EBFF00", "18EBFFFF", 2, { prescaler_value: 1000 }), allExt(0)]);
       expect(w.length).toBe(1);
       expect(w[0]).toContain("CAN CH1");
-      expect(w[0]).toContain("'AllExtendedID'");
-    });
-    it("warns on an explicit prescaled TP.DT filter", () => {
-      const w = tpWarnings([flt("TPDT", 0, "18EBFF00", "18EBFF00", 2, { prescaler_value: 1000 }), allExt(0)]);
-      expect(w.length).toBe(1);
       expect(w[0]).toContain("'TPDT'");
+      expect(tpWarnings(tpPassThrough.map((f) => ({ ...f, prescaler_type: 4 })))[0]).toContain("'TP.CM', 'TP.DT'");
+      expect(tpWarnings([flt("TPCM", 1, "EC0000", "FF0000", 1, { prescaler_value: 5 })]).length).toBe(1);
     });
-    it("does not warn when TP filters without prescaler are above the broad prescaler", () => {
-      expect(tpWarnings([...tpPassThrough, allExt(4)])).toEqual([]);
+    it("does not warn for a broad prescaled filter that merely covers the TP PGNs", () => {
+      expect(tpWarnings([allExt(4)])).toEqual([]);
+      expect(tpWarnings([flt("Wide", 0, "18EA0000", "18ECFFFF", 4)])).toEqual([]);
+      expect(tpWarnings([flt("PrioOnly", 1, "18EB0000", "1C000000", 4)])).toEqual([]);
     });
-    it("does not warn without prescalers, for a prescaler on other IDs, or a disabled/reject filter", () => {
-      expect(tpWarnings([allExt(0)])).toEqual([]);
-      expect(tpWarnings([flt("EEC1", 1, "CF00400", "3FFFF00", 4), allExt(0)])).toEqual([]);
-      expect(tpWarnings([{ ...allExt(4), state: 0 }])).toEqual([]);
-      expect(tpWarnings([...tpPassThrough.map((f) => ({ ...f, type: 1 })), allExt(4)])).toEqual([]);
+    it("does not warn on default configs (no prescalers) - regression: always warned in 4.1.0 dist", () => {
+      expect(tpWarnings([flt("AllStandardID", 0, "0", "7FF", 0, { id_format: 0 }), allExt(0)])).toEqual([]);
+      expect(findJ1939TpPrescaleFilters([allExt(0)])).toEqual([]);
     });
-    it("only warns for 29-bit filters", () => {
-      expect(tpWarnings([{ ...allExt(4), id_format: 0, f2: "7FF" }])).toEqual([]);
+    it("does not warn without prescaler, for a prescaler on other IDs, or a disabled/reject/11-bit filter", () => {
+      expect(tpWarnings(tpPassThrough)).toEqual([]);
+      expect(tpWarnings([flt("EEC1", 1, "CF00400", "3FFFF00", 4)])).toEqual([]);
+      const tp4 = tpPassThrough.map((f) => ({ ...f, prescaler_type: 4 }));
+      expect(tpWarnings(tp4.map((f) => ({ ...f, state: 0 })))).toEqual([]);
+      expect(tpWarnings(tp4.map((f) => ({ ...f, type: 1 })))).toEqual([]);
+      expect(tpWarnings(tp4.map((f) => ({ ...f, id_format: 0 })))).toEqual([]);
     });
   });
 });

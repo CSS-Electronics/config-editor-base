@@ -9,6 +9,7 @@ import { parseDbcFiles, findDbcMatch, extractPgn } from "./dbcParser";
 import { evaluateFilters, defaultRouterBaseChannel } from "./filterEvaluator";
 import SimpleDropdown from "./SimpleDropdown";
 import { revisionAtLeast } from "../editorBase/utils";
+import { aggregateFramesById, isStaticId, STATIC_MAX_CHANGES_PCT } from "./staticMessages";
 
 // Default filter configurations
 import canedgeDefaultFilters from "./filterBuilder/canedge-default-filters-01.09.json";
@@ -284,42 +285,8 @@ class FilterBuilderTool extends React.Component {
       const lastTimestamp = frames[frames.length - 1].timestamp;
       const timeDeltaSeconds = lastTimestamp - firstTimestamp;
 
-      // Build map of unique channel & ID combinations with their weighted size
-      const channelIdMap = new Map();
-      let totalWeight = 0;
-
-      for (const frame of frames) {
-        const channelKey = `CAN${frame.busChannel}`;
-        const key = `${channelKey}_${frame.id}`;
-        const weight = this.calculateFrameWeight(frame.dataLength);
-        totalWeight += weight;
-
-        if (channelIdMap.has(key)) {
-          const entry = channelIdMap.get(key);
-          entry.count += 1;
-          entry.totalWeight += weight;
-        } else {
-          channelIdMap.set(key, {
-            channel: channelKey,
-            id: frame.id,
-            idInt: parseInt(frame.id, 16),
-            count: 1,
-            totalWeight: weight,
-            dataLength: frame.dataLength,
-            selected: false
-          });
-        }
-      }
-
-      // Convert map to array and calculate percentages
-      const entries = Array.from(channelIdMap.values()).map((entry, index) => ({
-        ...entry,
-        uniqueId: index,
-        percentage: (entry.totalWeight / totalWeight) * 100
-      }));
-
-      // Sort by percentage (descending)
-      entries.sort((a, b) => b.percentage - a.percentage);
+      // Unique channel & ID combinations with weighted size and payload changes (static tag), by size
+      const { entries, totalWeight } = aggregateFramesById(frames, (len) => this.calculateFrameWeight(len));
 
       // Calculate summary statistics
       const uniqueEntries = entries.length;
@@ -437,42 +404,8 @@ class FilterBuilderTool extends React.Component {
       const lastTimestamp = filteredFrames[filteredFrames.length - 1].timestamp;
       const timeDeltaSeconds = lastTimestamp - firstTimestamp;
 
-      // Build map of unique channel & ID combinations with their weighted size
-      const channelIdMap = new Map();
-      let totalWeight = 0;
-
-      for (const frame of filteredFrames) {
-        const channelKey = `CAN${frame.busChannel}`;
-        const key = `${channelKey}_${frame.id}`;
-        const weight = this.calculateFrameWeight(frame.dataLength);
-        totalWeight += weight;
-
-        if (channelIdMap.has(key)) {
-          const entry = channelIdMap.get(key);
-          entry.count += 1;
-          entry.totalWeight += weight;
-        } else {
-          channelIdMap.set(key, {
-            channel: channelKey,
-            id: frame.id,
-            idInt: parseInt(frame.id, 16),
-            count: 1,
-            totalWeight: weight,
-            dataLength: frame.dataLength,
-            selected: false
-          });
-        }
-      }
-
-      // Convert map to array and calculate percentages
-      const entries = Array.from(channelIdMap.values()).map((entry, index) => ({
-        ...entry,
-        uniqueId: index,
-        percentage: totalWeight > 0 ? (entry.totalWeight / totalWeight) * 100 : 0
-      }));
-
-      // Sort by percentage (descending)
-      entries.sort((a, b) => b.percentage - a.percentage);
+      // Unique channel & ID combinations with weighted size and payload changes (static tag), by size
+      const { entries, totalWeight } = aggregateFramesById(filteredFrames, (len) => this.calculateFrameWeight(len));
 
       // Calculate summary statistics
       const uniqueEntries = entries.length;
@@ -686,7 +619,8 @@ class FilterBuilderTool extends React.Component {
         entry.messageName,
         entry.messageComment,
         ...(entry.signals || []),
-        entry.messageName ? 'match_true' : 'match_false'
+        entry.messageName ? 'match_true' : 'match_false',
+        entry.isStatic ? 'static' : ''
       ].join(' ').toLowerCase();
     }
 
@@ -750,6 +684,7 @@ class FilterBuilderTool extends React.Component {
               pgn,
               groupedIds: [entry.id],
               groupedCount: entry.count || 0,
+              groupedChanges: entry.changes || 0,
               groupedPercentage: entry.percentage || 0,
               isGroup: true
             });
@@ -757,11 +692,18 @@ class FilterBuilderTool extends React.Component {
             const group = pgnGroups.get(groupKey);
             group.groupedIds.push(entry.id);
             group.groupedCount += entry.count || 0;
+            group.groupedChanges += entry.changes || 0;
             group.groupedPercentage += entry.percentage || 0;
           }
         } else {
           non29BitEntries.push(entry);
         }
+      }
+
+      // A PGN group is static if its IDs together are (changes counted per ID, then summed)
+      for (const group of pgnGroups.values()) {
+        group.isStatic = isStaticId(group.idInt, group.groupedChanges, group.groupedCount);
+        group.searchString = group.searchString.replace(/ static$/, '') + (group.isStatic ? ' static' : '');
       }
 
       entries = [...Array.from(pgnGroups.values()), ...non29BitEntries];
@@ -816,16 +758,17 @@ class FilterBuilderTool extends React.Component {
     });
   }
 
+  // Matched = has messageName (MATCH_TRUE), Unmatched = no messageName (MATCH_FALSE)
   selectMatched(matched) {
-    const filteredEntries = this.getFilteredEntries();
-    // Select entries based on match status
-    // Matched = has messageName AND not fromDbcOnly (MATCH_TRUE)
-    // Unmatched = no messageName AND not fromDbcOnly (MATCH_FALSE)
-    // For CANmod, also exclude entries from invalid channels
+    this.selectWhere(e => (matched ? e.messageName : !e.messageName));
+  }
+
+  // Select the filtered entries with data (not NO_DATA) that pass the predicate; for CANmod, only valid channels
+  selectWhere(predicate) {
     const matchedIds = new Set(
-      filteredEntries
+      this.getFilteredEntries()
         .filter(e => !e.fromDbcOnly &&
-          (matched ? e.messageName : !e.messageName) &&
+          predicate(e) &&
           (this.props.deviceType !== "CANmod" || this.isChannelValid(e.channel)))
         .map(e => e.uniqueId)
     );
@@ -1722,6 +1665,10 @@ class FilterBuilderTool extends React.Component {
                 <span style={{ width: "62px", flexShrink: 0, paddingRight: "8px" }}>Size %</span>
                 <span style={{ width: "55px", flexShrink: 0, textAlign: "right" }}>Frames</span>
                 <span style={{ width: "40px", flexShrink: 0, textAlign: "right", marginLeft: "8px" }}>Len</span>
+                <span
+                  style={{ width: "50px", flexShrink: 0, marginLeft: "8px" }}
+                  title={`Fewer than ${STATIC_MAX_CHANGES_PCT}% of the frames carry a new payload: Candidates for the Simple prescaler. Search 'static' to list them`}
+                >Static</span>
                 <span style={{ width: "85px", flexShrink: 0, marginLeft: "8px" }}>Comment</span>
                 <span style={{ width: "70px", flexShrink: 0, marginLeft: "8px" }}>Match</span>
                 <span style={{ width: "255px", flexShrink: 0, marginLeft: "8px" }}>Signals</span>
@@ -1840,6 +1787,25 @@ class FilterBuilderTool extends React.Component {
                             : ''))}
                     </span>
 
+                    {/* Static: < 5% of the frames carry a new payload (searchable as 'static') */}
+                    <span
+                      style={{
+                        width: "50px",
+                        flexShrink: 0,
+                        marginLeft: "8px",
+                        fontSize: "10px",
+                        fontFamily: "monospace",
+                        color: "#46a5e0"
+                      }}
+                      title={(() => {
+                        const frames = entry.isGroup ? entry.groupedCount : entry.count;
+                        const changes = entry.isGroup ? entry.groupedChanges : entry.changes;
+                        return frames > 0 ? `${((100 * changes) / frames).toFixed(1)}% of the frames carry a new payload` : '';
+                      })()}
+                    >
+                      {entry.isStatic ? "STATIC" : ""}
+                    </span>
+
                     {/* Comment */}
                     <span
                       style={{
@@ -1900,9 +1866,8 @@ class FilterBuilderTool extends React.Component {
 
             {/* Select buttons */}
             <div style={{ fontSize: "12px", marginTop: "4px", marginBottom: "6px" }}>
-              <span style={{ color: "#666" }}>Select: </span>
               <span
-                style={{ color: "#46a5e0", cursor: "pointer", marginLeft: "4px" }}
+                style={{ color: "#46a5e0", cursor: "pointer" }}
                 onClick={() => this.selectTop(30)}
               >Top 30</span>
               <span style={{ color: "#666", margin: "0 4px" }}>|</span>
@@ -1920,6 +1885,12 @@ class FilterBuilderTool extends React.Component {
                 style={{ color: "#46a5e0", cursor: "pointer" }}
                 onClick={() => this.selectMatched(false)}
               >Unmatched</span>
+              <span style={{ color: "#666", margin: "0 4px" }}>|</span>
+              <span
+                style={{ color: "#46a5e0", cursor: "pointer" }}
+                onClick={() => this.selectWhere(e => e.isStatic)}
+                title={`Select the IDs where fewer than ${STATIC_MAX_CHANGES_PCT}% of the frames carry a new payload: Candidates for the Simple prescaler`}
+              >Static</span>
             </div>
 
             {/* Summary statistics */}
@@ -2018,17 +1989,15 @@ class FilterBuilderTool extends React.Component {
                             )}
                           value={this.getPrescalerType()}
                           onChange={(opt) => this.setState({ prescalerType: opt.value }, () => this.generateFilterConfig())}
+                          comment={this.getPrescalerType() === "simple"
+                            ? "Records on any data change, plus at least ~1 frame/s per ID while the message is present"
+                            : undefined}
                         />
                       </div>
                     )}
                   </div>
 
                   {/* Prescaler value input - below dropdowns */}
-                  {this.state.filterType === "acceptance" && this.getPrescalerType() === "simple" && (
-                    <p className="field-description field-description-shift">
-                      Records on any data change, plus at least ~1 frame/s per ID while the message is present
-                    </p>
-                  )}
                   {this.state.filterType === "acceptance" && this.getPrescalerType() !== "none" && this.getPrescalerType() !== "simple" && (
                     <div className="form-group pl0 field-string">
                       {this.getPrescalerType() === "count" && "Count value"}

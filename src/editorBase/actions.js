@@ -1034,39 +1034,25 @@ export const checkGNSSEstimate = (content) => {
 }
 
 
-// function for warning if a prescaler applies to J1939 transport protocol frames (TP.CM 0xEC00 / TP.DT 0xEB00),
-// either via an explicit filter or a broad one (e.g. AllExtendedID with Simple). Prescaled TP frames break
-// the reassembly of multi-frame messages (e.g. DM1). Filters are first-match, so the TP IDs are checked
-// against the first enabled 29-bit filter that matches them
+// function for warning if an acceptance filter explicitly targets the J1939 transport protocol PGNs
+// (TP.CM 0xEC00 / TP.DT 0xEB00) with a prescaler: prescaled TP frames break the reassembly of multi-frame
+// messages (e.g. DM1). Broad filters (e.g. AllExtendedID with a prescaler) are intentionally NOT flagged.
+// Explicit = a range whose bounds are both TP IDs, or a mask that covers the PF byte with a TP ID in f1.
+// NOTE: return plain arrays - microbundle's loose Babel turns [...aSet] into [].concat(aSet) = [aSet]
 const J1939_TP_PFS = [0xEC, 0xEB];
 const isJ1939TpId = (id) => J1939_TP_PFS.includes((id >> 16) & 0x3FF); // DP/EDP = 0, PF = EC/EB
 
-export const findJ1939TpPrescaleFilters = (filters) => {
-  const enabled = (filters || []).filter((f) => f && f.state !== 0 && f.id_format === 1);
-  const candidates = new Set();
-  // typical TP IDs: priority 6/7, destination global/0, any source address
-  for (const prio of [6, 7]) for (const pf of J1939_TP_PFS) for (const da of [0xFF, 0x00]) for (let sa = 0; sa < 256; sa++) {
-    candidates.add(((prio << 26) | (pf << 16) | (da << 8) | sa) >>> 0);
-  }
-  // TP IDs named directly in a filter (e.g. range 18EB0000-18EBFFFF or mask f1 EB0000)
-  for (const f of enabled) {
-    for (const v of f.method === 0 ? [f.f1, f.f2] : [f.f1]) {
-      const id = parseInt(v, 16);
-      if (!isNaN(id) && isJ1939TpId(id)) candidates.add(id);
-    }
-  }
-  const matches = (f, id) => {
-    const f1 = parseInt(f.f1, 16);
-    const f2 = parseInt(f.f2, 16);
-    return f.method === 0 ? id >= f1 && id <= f2 : (f1 & f2) === (id & f2);
-  };
-  const hits = new Set();
-  for (const id of candidates) {
-    const first = enabled.find((f) => matches(f, id));
-    if (first && first.type === 0 && first.prescaler_type) hits.add(first);
-  }
-  return [...hits];
+const isExplicitJ1939TpFilter = (f) => {
+  const f1 = parseInt(f.f1, 16);
+  const f2 = parseInt(f.f2, 16);
+  if (isNaN(f1) || isNaN(f2) || !isJ1939TpId(f1)) return false;
+  return f.method === 0 ? isJ1939TpId(f2) && f2 >= f1 : (f2 & 0xFF0000) === 0xFF0000;
 };
+
+export const findJ1939TpPrescaleFilters = (filters) =>
+  (filters || []).filter(
+    (f) => f && f.state !== 0 && f.type === 0 && f.id_format === 1 && f.prescaler_type && isExplicitJ1939TpFilter(f)
+  );
 
 export const checkJ1939TpPrescaler = (content) => {
 
@@ -1079,7 +1065,7 @@ export const checkJ1939TpPrescaler = (content) => {
         dispatch(
           alertActions.set({
             type: "warning",
-            message: "Your CAN CH" + i + " filter(s) " + names + " apply a prescaler to J1939 transport protocol frames (TP.CM 0xEC00 / TP.DT 0xEB00). If this is J1939 data, this breaks multi-frame messages (e.g. DM1). Add filters for these PGNs without a prescaler above your other filters",
+            message: "Your CAN CH" + i + " filter(s) " + names + " apply a prescaler to J1939 transport protocol frames (TP.CM 0xEC00 / TP.DT 0xEB00). This breaks multi-frame messages (e.g. DM1). Set the prescaler of these filters to None",
             autoClear: false,
           })
         );
