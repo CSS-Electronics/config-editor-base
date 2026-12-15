@@ -2693,6 +2693,28 @@
             "x": {}
           }
         },
+        "imu_rate": {
+          "title": "IMU rate",
+          "description": "Output rate of the IMU data.",
+          "type": "integer",
+          "default": 0,
+          "oneOf": [
+            {
+              "type": "integer",
+              "title": "Slow (5 Hz)",
+              "enum": [
+                0
+              ]
+            },
+            {
+              "type": "integer",
+              "title": "Fast (50 Hz)",
+              "enum": [
+                1
+              ]
+            }
+          ]
+        },
         "geofence": {
           "title": "Geofence",
           "description": "Circular areas. The device reports whether its position is inside each area.",
@@ -2826,6 +2848,7 @@
       "required": [
         "system",
         "alignment",
+        "imu_rate",
         "dyn_model",
         "geofence"
       ]

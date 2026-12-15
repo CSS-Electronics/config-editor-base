@@ -178,8 +178,7 @@
           "method": 0,
           "f1": "6F",
           "f2": "6F",
-          "prescaler_type": 1,
-          "prescaler_value": 10
+          "prescaler_type": 0
         }
       ]
     },
@@ -420,6 +419,7 @@
       "y": 0,
       "x": 0
     },
+    "imu_rate": 0,
     "geofence": [],
     "dyn_model": 0
   }
