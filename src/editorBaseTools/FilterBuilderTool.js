@@ -45,6 +45,9 @@ const MIN_FIRMWARE_CANMOD_ROUTER = "01.02";
 // Minimum CANedge config revision for the SIMPLE prescaler (prescaler_type 4)
 const MIN_FIRMWARE_SIMPLE_PRESCALER = "01.10";
 
+// Largest CSV the Filter builder loads (parsed fully in memory)
+const MAX_CSV_SIZE_MB = 100;
+
 class FilterBuilderTool extends React.Component {
   constructor(props) {
     super(props);
@@ -337,10 +340,8 @@ class FilterBuilderTool extends React.Component {
   handleCsvUpload(file) {
     try {
       if (file && file.length > 0) {
-        const maxSizeMB = 50;
-        const maxSizeBytes = maxSizeMB * 1024 * 1024;
-        if (file[0].size > maxSizeBytes) {
-          this.props.showAlert("warning", `CSV file exceeds ${maxSizeMB} MB limit`);
+        if (file[0].size > MAX_CSV_SIZE_MB * 1024 * 1024) {
+          this.props.showAlert("warning", `CSV file exceeds ${MAX_CSV_SIZE_MB} MB limit`);
           return;
         }
         // Clear previous CSV data before loading new file
@@ -1454,7 +1455,7 @@ class FilterBuilderTool extends React.Component {
                 onError={(error) => this.props.showAlert("danger", error.message)}
                 accepts={[".csv"]}
                 multiple={false}
-                maxFileSize={100000000}
+                maxFileSize={MAX_CSV_SIZE_MB * 1024 * 1024}
                 minFileSize={0}
                 clickable
               >

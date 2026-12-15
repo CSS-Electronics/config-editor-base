@@ -335,9 +335,10 @@ class OBDTool extends React.Component {
       return;
     }
 
-    // For ISO-TP PIDs, the flow control frame is sent 50ms after request
-    // but this doesn't affect the period calculation - each PID counts as 1 entry
-    const isotpFlowControlOffset = 50; // ms offset for flow control frame
+    // For ISO-TP PIDs, the flow control frame is sent 50 ms after the request (at most half the spacing,
+    // so it stays before the next request with short spacings), but this doesn't affect the period
+    // calculation - each PID counts as 1 entry
+    const isotpFlowControlOffset = Math.min(50, Math.floor(spacing / 2)); // ms offset for flow control frame
     
     // Calculate period based on number of PIDs (not frames)
     const maxOffset = (selectedPids.length - 1) * spacing;
@@ -768,14 +769,15 @@ class OBDTool extends React.Component {
               type="number" 
               className="form-control encryption-input"
               value={spacing}
-              min={100}
+              min={1}
               max={10000}
               onChange={(e) => {
                 const val = parseInt(e.target.value) || 0;
                 this.setState({ spacing: val });
               }}
               onBlur={(e) => {
-                const val = Math.min(10000, Math.max(100, parseInt(e.target.value) || 100));
+                // Short spacings are allowed (only warned about below); 0 would make the period 0 = single-shot
+                const val = Math.min(10000, Math.max(1, parseInt(e.target.value) || 1));
                 this.setState({ spacing: val }, () => {
                   if (this.getSelectedPids().length > 0) {
                     this.generateTransmitList();
@@ -784,11 +786,11 @@ class OBDTool extends React.Component {
               }}
             />
             <span className="field-description field-description-shift">
-              Time between each PID request (100-10000 ms). Highly frequent requests (below 500 ms spacing) may result in response errors.
+              Time between each PID request (1-10000 ms). Highly frequent requests (below 500 ms spacing) may result in response errors.
             </span>
             {spacing < 250 && (
               <span style={{ color: "orange", fontSize: "12px", display: "block", marginTop: "4px" }}>
-                Recommended spacing is 250+ ms
+                Recommended spacing is 250+ ms{spacing < 100 ? ": Short spacings may overload the ECU and cause missing or mixed-up responses" : ""}
               </span>
             )}
           </div>

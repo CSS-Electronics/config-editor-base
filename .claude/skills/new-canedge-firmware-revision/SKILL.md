@@ -43,7 +43,7 @@ Repos (under `C:\Users\marti\Documents\canedge\software\` unless noted): `config
 
 ## 4. Publish (Martin runs `npm publish`)
 
-Order: base -> tools -> consumers. npm only, no tarballs.
+Order: base -> tools -> consumers. npm only, no tarballs. Version bumps, consumer updates, the five web builds (incl. the config editor and CANcloud demo variants) and the deploy to canlogger.csselectronics.com: follow the `release-editor-stack` skill.
 
 ## 5. Consumers
 
